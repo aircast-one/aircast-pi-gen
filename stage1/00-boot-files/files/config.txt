@@ -58,3 +58,15 @@ dtoverlay=dwc2,dr_mode=host
 dtoverlay=nospi10
 
 [all]
+enable_uart=1
+
+[pi3]
+dtoverlay=disable-bt
+
+[pi4]
+dtoverlay=disable-bt
+
+[pi02]
+dtoverlay=disable-bt
+
+[all]
