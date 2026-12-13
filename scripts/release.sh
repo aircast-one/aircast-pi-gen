@@ -30,7 +30,7 @@ case "$TYPE" in
     major) version="v$((major + 1)).0.0" ;;
     dev)   version=$(next_suffix "v${major}.${minor}.$((patch + 1))" dev) ;;
     rc)    version=$(next_suffix "v${major}.${minor}.$((patch + 1))" rc) ;;
-    beta)  version=$(next_suffix "v${major}.$((minor + 1)).0" beta) ;;
+    beta)  version=$(next_suffix "v$((major + 1)).0.0" beta) ;;
     stage) version=$(next_suffix "v${major}.${minor}.${patch}" stage) ;;
     *)
         echo "Unknown release type: $TYPE" >&2
