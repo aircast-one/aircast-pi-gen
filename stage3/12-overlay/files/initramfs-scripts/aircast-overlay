@@ -20,6 +20,25 @@ wipe_upper() {
 }
 
 BOOT=/run/aircast-boot
+SEED="$DATA/keep/flash-settings"
+
+save_seed() {
+	rm -rf "$SEED"
+	mkdir -p "$SEED" && chmod 700 "$SEED" || return 0
+	for f in user-data network-config; do
+		[ ! -f "$BOOT/$f" ] || (umask 077; sed '/tailscale\.authkey$/,+3d' "$BOOT/$f" >"$SEED/$f") \
+			|| log_failure_msg "aircast-overlay: could not keep $f for a later factory reset"
+	done
+}
+
+restore_seed() {
+	for f in user-data network-config; do
+		[ ! -f "$SEED/$f" ] || cat "$SEED/$f" >"$BOOT/$f" \
+			|| log_failure_msg "aircast-overlay: could not restore $f after the factory reset"
+	done
+	sync
+}
+
 BOOT_DEV=$(findfs LABEL=bootfs 2>/dev/null || true)
 [ -b "$BOOT_DEV" ] || BOOT_DEV=/dev/disk/by-label/bootfs
 mkdir -p "$BOOT"
@@ -28,8 +47,10 @@ if [ -b "$BOOT_DEV" ] && mount -t vfat -o rw "$BOOT_DEV" "$BOOT" 2>/dev/null; th
 		sync
 		log_warning_msg "aircast-overlay: factory reset requested — wiping writable layer"
 		wipe_upper
+		[ ! -f "$BOOT/aircast-installed" ] || restore_seed
 	fi
 	if [ ! -f "$BOOT/aircast-installed" ]; then
+		save_seed
 		if touch "$BOOT/aircast-installed" 2>/dev/null; then
 			sync
 			log_warning_msg "aircast-overlay: freshly flashed card — discarding the previous install's writable layer"
@@ -38,6 +59,7 @@ if [ -b "$BOOT_DEV" ] && mount -t vfat -o rw "$BOOT_DEV" "$BOOT" 2>/dev/null; th
 			log_failure_msg "aircast-overlay: boot partition not writable; keeping the previous install's writable layer"
 		fi
 	fi
+	[ ! -f "$BOOT/aircast-fight-mode" ] || rm -rf "$SEED"
 	umount "$BOOT" 2>/dev/null || true
 else
 	log_warning_msg "aircast-overlay: boot partition unavailable; cannot process a pending factory-reset flag"

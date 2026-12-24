@@ -6,6 +6,7 @@ on:
       - 'stage**'
       - 'scripts/**'
       - 'justfile'
+      - 'test/reset/**'
       - 'test/update/**'
       - '.github/workflows/validate.yml'
   push:
@@ -14,6 +15,7 @@ on:
       - 'stage**'
       - 'scripts/**'
       - 'justfile'
+      - 'test/reset/**'
       - 'test/update/**'
       - '.github/workflows/validate.yml'
 
@@ -29,3 +31,5 @@ jobs:
         run: just test-release
       - name: Test the first-boot aircastd update
         run: just test-update
+      - name: Test the factory reset
+        run: just test-reset

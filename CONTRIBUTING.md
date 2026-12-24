@@ -49,6 +49,13 @@ Two oneshot units from `stage3/12-overlay` run before `basic.target`, in this or
 2. `aircast-firstboot-data` creates the data partition, LUKS-enrolled when `aircast-encrypt` is on
    the boot partition, and reboots into the overlay.
 
+3. The first boot into the overlay copies the flasher's `user-data` and `network-config` to
+   `/data/keep/flash-settings`, readable by root only and without the tailnet key, before cloud-init
+   applies them and the flasher's own scrub empties them on the card. A factory reset puts them back
+   on the boot partition, so the device returns with the name, Wi-Fi and SSH access it was flashed
+   with. To clear those, flash the card again. A fight mode card keeps no copy.
+
+`just test-reset` checks the reset with the real boot script in a trixie container.
 `just test-update` checks the update decisions against real apt and dpkg in a trixie container;
 `test/encryption/run.py update` boots an encrypted card with an update end to end.
 
