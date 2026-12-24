@@ -53,9 +53,11 @@ Two oneshot units from `stage3/12-overlay` run before `basic.target`, in this or
    `/data/keep/flash-settings`, readable by root only and without the tailnet key, before cloud-init
    applies them and the flasher's own scrub empties them on the card. A factory reset puts them back
    on the boot partition, so the device returns with the name, Wi-Fi and SSH access it was flashed
-   with. To clear those, flash the card again. A fight mode card keeps no copy.
+   with. To clear those, flash the card again. A fight mode card keeps no copy, and neither does a
+   card whose `user-data` still mentions a tailnet key once its `write_files` entry is removed.
 
-`just test-reset` checks the reset with the real boot script in a trixie container.
+`just test-reset` checks the reset with the real boot script in a trixie container, and
+`test/encryption/run.py reset` does one on a booted card.
 `just test-update` checks the update decisions against real apt and dpkg in a trixie container;
 `test/encryption/run.py update` boots an encrypted card with an update end to end.
 

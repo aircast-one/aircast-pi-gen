@@ -304,6 +304,36 @@ def plain(image, results):
            "scan failed to find plaintext — the at-rest check would be meaningless")
 
 
+def put_on_boot(card, name, text):
+    staged = WORK / "staged-boot-file"
+    staged.write_text(text)
+    mtools(card, "mcopy", "-o", f"/w/{staged.name}", f"::{name}")
+
+
+def reset(image, results):
+    print("factory reset brings back the flash-time settings", flush=True)
+    card = WORK / "card-reset.img"
+    secret = "tailnet-key-" + secrets.token_hex(8)
+    flash_card(image, card)
+    put_on_boot(card, "user-data", "#cloud-config\nhostname: reset-probe\nwrite_files:\n"
+                "  - path: /var/lib/aircastd/tailscale.authkey\n    owner: root:root\n    permissions: '0600'\n"
+                f"    content: |\n      {secret}\nruncmd:\n  - [ \"true\" ]\n")
+    first = boot(card, "", "reset-1-first-boot")
+    if not expect(results, "first boot creates the data partition", PLAIN_READY in first.log and not first.timed_out):
+        return
+    second = boot(card, "aircast.test=1", "reset-2-keeps-settings")
+    expect_report(results, "the next boot reaches the overlay", second, root_fs="overlay")
+    put_on_boot(card, "user-data", "#cloud-config\n")
+    put_on_boot(card, "factory-reset", "")
+    third = boot(card, "aircast.test=1", "reset-3-factory-reset")
+    expect_report(results, "the reset boots into the overlay", third, root_fs="overlay")
+    config = mtools(card, "mtype", "::user-data").stdout.decode()
+    expect(results, "the name is back on the card", "hostname: reset-probe" in config and "runcmd:" in config, repr(config))
+    expect(results, "the tailnet key is not", secret not in config and "authkey" not in config, repr(config))
+    flag = mtools(card, "mtype", "::factory-reset", check=False)
+    expect(results, "the reset runs once", flag.returncode != 0)
+
+
 def wifi_card_wired(image, results):
     print("encrypted Wi-Fi card booted with no Wi-Fi, on a cable", flush=True)
     adv = tang_up()
@@ -321,7 +351,7 @@ def wifi_card_wired(image, results):
     expect_report(results, "recovery key still unlocks it", third, luks="yes")
 
 
-SCENARIOS = {"lifecycle": lifecycle, "plain": plain, "wifi": wifi_card_wired, "update": update}
+SCENARIOS = {"lifecycle": lifecycle, "plain": plain, "reset": reset, "wifi": wifi_card_wired, "update": update}
 
 
 def main():

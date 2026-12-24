@@ -24,7 +24,7 @@ cp /stubs/mount /stubs/umount
 cp /stubs/mount /stubs/modprobe
 printf '#!/bin/sh\necho /dev/disk/by-label/bootfs\n' >/stubs/findfs
 chmod 755 /stubs/*
-for tool in cat chmod mkdir rm sed sync touch; do ln -s "$(command -v busybox)" "/stubs/$tool"; done
+for tool in cat chmod grep mkdir mv rm sed sync touch; do ln -s "$(command -v busybox)" "/stubs/$tool"; done
 
 failures=0
 check() {
@@ -114,10 +114,57 @@ boot >/dev/null
 touch "$BOOT/aircast-fight-mode"
 boot >/dev/null
 check "is deleted" "$(state "$SEED")" gone
+rm "$BOOT/aircast-fight-mode"
+
+keep() { rm -rf "$SEED" "$BOOT/aircast-installed"; boot; }
+
+echo "a longer tailnet key entry"
+flash pi4
+sed -i "/tailscale.authkey/a\\    owner: root:root\n    defer: true" "$BOOT/user-data"
+sed -i "s/^      tskey-fleet/      tskey-fleet\n\n      second-line/" "$BOOT/user-data"
+keep >/dev/null
+check "is removed whole" "$(grep -c -e tskey -e authkey -e owner -e defer -e second-line "$SEED/user-data")" 0
+check "leaves its neighbours" "$(grep -c -e 'hostname: pi4' -e loginServer -e '^runcmd:' -e scrub "$SEED/user-data")" 4
+
+echo "a tailnet key entry that is not the last one"
+flash pi4
+sed -i "s/^runcmd:/  - path: \/etc\/after\n    content: kept\nruncmd:/" "$BOOT/user-data"
+keep >/dev/null
+check "takes nothing after it" "$(grep -c -e tskey -e authkey "$SEED/user-data")/$(grep -c -e /etc/after -e 'content: kept' "$SEED/user-data")" 0/2
+
+echo "a tailnet key written some other way"
+for shape in '  - {path: /var/lib/aircastd/tailscale.authkey, content: secret}' '  - [ tailscale, up, --auth-key=secret ]' '- path: /var/lib/aircastd/tailscale.authkey\n  content: secret'; do
+	flash pi4
+	printf '%b\n' "$shape" >>"$BOOT/user-data"
+	said=$(keep)
+	check "is not kept: ${shape%%secret*}" "$(grep -rl secret "$SEED" | wc -l)/$(state "$SEED/user-data")/$(state "$SEED/network-config")" 0/gone/present
+	check "is reported" "$(echo "$said" | grep -c 'could not keep user-data')" 1
+done
+
+echo "a write that fails halfway"
+flash pi4
+rm /stubs/sed
+printf '#!/bin/sh\n/bin/busybox head -c 20 "$2"\nexit 1\n' >/stubs/sed
+chmod 755 /stubs/sed
+keep >/dev/null
+check "keeps no partial copy" "$(ls -A "$SEED" | wc -l)" 0
+ln -sf "$(command -v busybox)" /stubs/sed
+keep >/dev/null
+scrub
+rm /stubs/cat
+printf '#!/bin/sh\n/bin/busybox head -c 20 "$1"\nexit 1\n' >/stubs/cat
+chmod 755 /stubs/cat
+touch "$BOOT/factory-reset"
+boot >/dev/null
+check "leaves the card's config whole" "$(cat "$BOOT/user-data")/$(state "$BOOT/user-data.new")" "#cloud-config/gone"
+ln -sf "$(command -v busybox)" /stubs/cat
+touch "$BOOT/factory-reset"
+boot >/dev/null
+check "the next reset still brings the name back" "$(grep -c 'hostname: pi4' "$BOOT/user-data")" 1
 
 echo "a reset on a card with no kept copy"
+rm -rf "$SEED"
 scrub
-rm "$BOOT/aircast-fight-mode"
 touch "$BOOT/factory-reset"
 boot >/dev/null
 check "still boots with an empty config" "$(cat "$BOOT/user-data")" "#cloud-config"
