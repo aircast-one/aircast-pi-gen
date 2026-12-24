@@ -82,6 +82,11 @@ test-release:
 test-update:
     ./test/update/run.sh
 
+# Check that a factory reset brings back the settings chosen at flash time, in a trixie container (CI gate)
+[group('test')]
+test-reset:
+    ./test/reset/run.sh
+
 # Receive a file a Pi sends with kvm-send, through the JetKVM at $JETKVM_URL (--qr reads HDMI instead of USB serial)
 [group('kvm')]
 kvm-recv *ARGS:
