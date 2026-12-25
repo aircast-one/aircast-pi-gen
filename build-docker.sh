@@ -91,14 +91,6 @@ if [ "${CONTAINER_EXISTS}" != "" ]; then
 else
   DOCKER_CMDLINE_NAME="${CONTAINER_NAME}"
   DOCKER_CMDLINE_PRE=""
-  # Bind-mount work/ to the host instead of using the Dockerfile's anonymous
-  # VOLUME. Without this, the rootfs the build produces lives only inside the
-  # container, so the host (and thus the S3 base cache) never sees it, and a
-  # restored cache never reaches the build. The bind makes incremental caching
-  # actually work: restore into ./work before the build, archive ./work after.
-  # macOS: APFS is case-insensitive, so debootstrap dies unpacking a rootfs that
-  # contains both pam.7.gz and PAM.7.gz. Keep work/ on a named volume inside the
-  # Linux VM instead; build-local.sh removes it to force a clean full build.
   if [ "$(uname)" = Darwin ]; then
     DOCKER_CMDLINE_POST="--volume ${CONTAINER_NAME}_work:/pi-gen/work"
   else
