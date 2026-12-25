@@ -186,7 +186,7 @@ jobs:
           WORK_DIR="work/${{ env.IMG_NAME }}"
 
           CACHE_KEY=$( {
-            find stage0 stage1 stage2 scripts export-image export-noobs Dockerfile depends \
+            find stage0 stage1 stage2 scripts export-image Dockerfile depends \
               -type f -not -name 'release.sh' -not -name 'release_test.sh' \
               -exec sha256sum {} + 2>/dev/null
             echo "RELEASE=trixie"

@@ -82,7 +82,7 @@ fi
 # Modify original build-options to allow config file to be mounted in the docker container
 BUILD_OPTS="$(echo "${BUILD_OPTS:-}" | sed -E 's@\-c\s?([^ ]+)@-c /config@')"
 
-${DOCKER} build --build-arg BASE_IMAGE=debian:trixie -t pi-gen "${DIR}"
+${DOCKER} build --build-arg BASE_IMAGE=docker.io/debian:trixie -t pi-gen "${DIR}"
 
 if [ "${CONTAINER_EXISTS}" != "" ]; then
   DOCKER_CMDLINE_NAME="${CONTAINER_NAME}_cont"
@@ -91,55 +91,11 @@ if [ "${CONTAINER_EXISTS}" != "" ]; then
 else
   DOCKER_CMDLINE_NAME="${CONTAINER_NAME}"
   DOCKER_CMDLINE_PRE=""
-  # Bind-mount work/ to the host instead of using the Dockerfile's anonymous
-  # VOLUME. Without this, the rootfs the build produces lives only inside the
-  # container, so the host (and thus the S3 base cache) never sees it, and a
-  # restored cache never reaches the build. The bind makes incremental caching
-  # actually work: restore into ./work before the build, archive ./work after.
-  # macOS: APFS is case-insensitive, so debootstrap dies unpacking a rootfs that
-  # contains both pam.7.gz and PAM.7.gz. Keep work/ on a named volume inside the
-  # Linux VM instead; build-local.sh removes it to force a clean full build.
   if [ "$(uname)" = Darwin ]; then
     DOCKER_CMDLINE_POST="--volume ${CONTAINER_NAME}_work:/pi-gen/work"
   else
     mkdir -p "${DIR}/work"
     DOCKER_CMDLINE_POST="--volume ${DIR}/work:/pi-gen/work"
-  fi
-fi
-
-# Check if binfmt_misc is required
-binfmt_misc_required=1
-case $(uname -m) in
-  aarch64)
-    binfmt_misc_required=0
-    ;;
-  arm*)
-    binfmt_misc_required=0
-    ;;
-esac
-
-# Check if qemu-aarch64 and /proc/sys/fs/binfmt_misc are present
-if [[ "${binfmt_misc_required}" == "1" ]]; then
-  if ! qemu_arm=$(which qemu-aarch64-static) ; then
-    echo "qemu-aarch64-static not found (please install qemu-user-static)"
-    exit 1
-  fi
-  if [ ! -f /proc/sys/fs/binfmt_misc/register ]; then
-    echo "binfmt_misc required but not mounted, trying to mount it..."
-    if ! mount binfmt_misc -t binfmt_misc /proc/sys/fs/binfmt_misc ; then
-        echo "mounting binfmt_misc failed"
-        exit 1
-    fi
-    echo "binfmt_misc mounted"
-  fi
-  if ! grep -q "^interpreter ${qemu_arm}" /proc/sys/fs/binfmt_misc/qemu-aarch64* ; then
-    # Register qemu-aarch64 for binfmt_misc
-    reg="echo ':qemu-aarch64-rpi:M::"\
-"\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xb7\x00:"\
-"\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:"\
-"${qemu_arm}:F' > /proc/sys/fs/binfmt_misc/register"
-    echo "Registering qemu-aarch64 for binfmt_misc..."
-    sudo bash -c "${reg}" 2>/dev/null || true
   fi
 fi
 
@@ -154,10 +110,20 @@ time ${DOCKER} run \
   $DOCKER_CMDLINE_POST \
   pi-gen \
   bash -e -o pipefail -c "
-    dpkg-reconfigure qemu-user-static &&
-    # binfmt_misc is sometimes not mounted with debian trixie image
-    (mount binfmt_misc -t binfmt_misc /proc/sys/fs/binfmt_misc || true) &&
-    cd /pi-gen; ./build.sh ${BUILD_OPTS} &&
+    mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc || true
+    # Use the host's arm64 registration if it works in here; otherwise register
+    # the image's own (static) qemu-aarch64 for the duration of the build, replacing
+    # any stale entry of ours. The newest entry is the one the kernel matches.
+    # Probe inside an empty chroot: a host entry without the F flag resolves its
+    # interpreter in the caller's filesystem, so it works in the container root
+    # but fails in every chroot the build makes.
+    if ! arch-test -c \"\$(mktemp -d)\" arm64; then
+      [ ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64-rpi ] || echo -1 > /proc/sys/fs/binfmt_misc/qemu-aarch64-rpi
+      echo ':qemu-aarch64-rpi:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\xb7\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-aarch64:F' > /proc/sys/fs/binfmt_misc/register
+      trap 'echo -1 > /proc/sys/fs/binfmt_misc/qemu-aarch64-rpi' EXIT
+    fi
+    cd /pi-gen
+    ./build.sh ${BUILD_OPTS}
     rsync -av work/*/build.log deploy/
   " &
   wait "$!"
