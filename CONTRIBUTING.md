@@ -6,8 +6,20 @@ the Raspberry Pi OS image that ships on Aircast drones. Upstream's stage-based b
 unlock, Wi-Fi, boot reporting over JetKVM), `justfile`, `build-local.sh`, and the release
 pipeline under `.github/workflows/` and `scripts/`.
 
-**The default branch for this fork is `lite-arm64`, not `master`.** `master` tracks upstream
-pi-gen history and should not carry Aircast changes.
+**The default branch is `arm64`: upstream's `arm64` branch with the Aircast commits on top.** To take
+upstream updates, rebase it, build an image, and boot that image on a Pi before the push:
+
+```bash
+git switch arm64
+git pull --rebase --no-tags upstream arm64
+just build
+git push --force-with-lease origin arm64
+```
+
+The rebase rewrites `arm64`, so other checkouts take it with `git fetch origin` and
+`git reset --hard origin/arm64`, not a pull. `git log upstream/arm64..arm64` lists every Aircast change.
+
+The first time, add the remote: `git remote add upstream https://github.com/RPi-Distro/pi-gen.git`.
 
 ## Building
 
@@ -79,4 +91,4 @@ the aircastd apt channel baked into the image. Never push a release tag by hand.
 ## Commits
 
 Keep commits scoped and imperative (`fix(overlay): ...`, `feat(kvm): ...`, `ci(release): ...`),
-matching `git log` on this branch. PRs target `lite-arm64`.
+matching `git log` on this branch. PRs target `arm64`.

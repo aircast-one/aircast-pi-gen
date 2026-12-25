@@ -10,7 +10,7 @@ on:
       - 'test/update/**'
       - '.github/workflows/validate.yml'
   push:
-    branches: [lite-arm64]
+    branches: [arm64]
     paths:
       - 'stage**'
       - 'scripts/**'
