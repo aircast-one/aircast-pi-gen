@@ -3,7 +3,7 @@
 This is Aircast's fork of [pi-gen](https://github.com/RPI-Distro/pi-gen), customized to build
 the Raspberry Pi OS image that ships on Aircast drones. Upstream's stage-based build pipeline
 (see README.md) is unchanged; the Aircast-specific pieces are `stage3`'s overlay (encryption
-unlock, Wi-Fi, boot reporting over JetKVM), `justfile`, `build-local.sh`, and the release
+unlock, Wi-Fi, boot reporting), `justfile`, `build-local.sh`, and the release
 pipeline under `.github/workflows/` and `scripts/`.
 
 **The default branch is `arm64`: upstream's `arm64` branch with the Aircast commits on top.** To take
