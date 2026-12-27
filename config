@@ -3,7 +3,7 @@ ENABLE_SSH=1
 FIRST_USER_NAME=pi
 FIRST_USER_PASS=raspberry
 DISABLE_FIRST_BOOT_USER_RENAME=1
-STAGE_LIST="stage0 stage1 stage2 stage3"
+STAGE_LIST="stage0 stage1 stage2 stage-aircast"
 RELEASE=trixie
 TARGET_HOSTNAME=aircast
 # Wi-Fi regulatory domain. Required for AP/hotspot mode: on the world ("00")
@@ -11,7 +11,7 @@ TARGET_HOSTNAME=aircast
 # recovery hotspot can't broadcast. GE = Georgia (matches the cellular carriers
 # this fleet ships to). Also keeps Wi-Fi enabled instead of stage2 disabling it.
 WPA_COUNTRY=GE
-PIGEN_DOCKER_OPTS="--dns 8.8.8.8 --dns 8.8.4.4"
+PIGEN_DOCKER_OPTS="--volume pigen_work_work:/pi-gen/work --dns 8.8.8.8 --dns 8.8.4.4"
 # Local apt cache (apt-cacher-ng container on the host, started by
 # build-local.sh). Targets the docker bridge gateway by IP so it resolves
 # despite the --dns override above. CI regenerates this whole file in the

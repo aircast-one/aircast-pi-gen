@@ -2,7 +2,7 @@
 set -euo pipefail
 export MTOOLS_SKIP_CHECK=1
 
-STAGE=/pi-gen/stage3/12-overlay
+STAGE=/pi-gen/stage-aircast/12-overlay
 HARNESS=/pi-gen/test/encryption
 OUT=/out
 WORK=/tmp/build

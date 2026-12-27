@@ -13,7 +13,7 @@ Usage:
   ./build-local.sh -h | --help
 
 prod <version>:
-  Reuses today's cached base, rebuilds stage3 against the stable apt channel
+  Reuses today's cached base, rebuilds stage-aircast against the stable apt channel
   with the release provenance CI bakes in (IMAGE_VERSION / PI_GEN_REF / commit),
   xz-compressed. Pin aircastd with AIRCASTD_VERSION=vX.Y.Z; omit for
   channel-latest. Publish the result with ./scripts/publish-local.sh.
@@ -21,8 +21,8 @@ prod <version>:
 Base mode (first arg, default: fast):
   full   Clean build of all stages. Run once to seed the cached work volume
          (pigen_work); the container is kept for future fast builds.
-  fast   Reuse the cached base (stage0-2), rebuild ONLY stage3 on a clean
-         stage3 rootfs. Falls back to a full build when the base was not
+  fast   Reuse the cached base (stage0-2), rebuild ONLY stage-aircast on a clean
+         stage-aircast rootfs. Falls back to a full build when the base was not
          built today (UTC), so every image carries current security updates.
 
 aircastd source (second arg, optional):
@@ -37,7 +37,7 @@ IMG_NAME="$( . ./config >/dev/null 2>&1; echo "${IMG_NAME}" )"
 CONTAINER=pigen_work
 SKIP_STAGES="stage0 stage1 stage2"
 AIRCASTD_SRC="${AIRCASTD_SRC:-../aircastd}"
-LOCAL_AIRCASTD="stage3/11-install-aircastd/files/aircastd"
+LOCAL_AIRCASTD="stage-aircast/11-install-aircastd/files/aircastd"
 PROD_CONFIG="config-prod"
 BUILD_CONFIG="${BUILD_CONFIG:-}"
 
@@ -85,11 +85,11 @@ build_fast() {
 		return
 	fi
 	ensure_apt_cache
-	echo ">> clearing stage3 work dir for a clean rebuild"
+	echo ">> clearing stage-aircast work dir for a clean rebuild"
 	docker run --rm --volumes-from "$CONTAINER" pi-gen \
-		rm -rf "/pi-gen/work/${IMG_NAME}/stage3"
+		rm -rf "/pi-gen/work/${IMG_NAME}/stage-aircast"
 	for s in $SKIP_STAGES; do touch "$s/SKIP"; done
-	echo ">> FAST build (stage0-2 skipped, stage3 only)"
+	echo ">> FAST build (stage0-2 skipped, stage-aircast only)"
 	CONTINUE=1 PRESERVE_CONTAINER=1 ./build-docker.sh ${BUILD_CONFIG:+-c "$BUILD_CONFIG"}
 }
 

@@ -46,13 +46,13 @@ def run(*cmd, **kw):
 
 
 def digest():
-    roots = [HERE / "Dockerfile", HERE / "build-image.sh", HERE / "cmdline.txt", HERE / "rootfs", PIGEN / "stage0/02-firmware", PIGEN / "stage3/12-overlay"]
+    roots = [HERE / "Dockerfile", HERE / "build-image.sh", HERE / "cmdline.txt", HERE / "rootfs", PIGEN / "stage0/02-firmware", PIGEN / "stage-aircast/12-overlay"]
     files = sorted(p for r in roots for p in ([r] if r.is_file() else r.rglob("*")) if p.is_file())
     return hashlib.sha256(b"".join(str(f.relative_to(PIGEN)).encode() + f.read_bytes() for f in files)).hexdigest()
 
 
 def base_key():
-    parts = [HERE / "Dockerfile", PIGEN / "stage3/12-overlay/00-packages"]
+    parts = [HERE / "Dockerfile", PIGEN / "stage-aircast/12-overlay/00-packages"]
     return "base-" + hashlib.sha256(b"".join(p.read_bytes() for p in parts)).hexdigest()[:16] + ".tar"
 
 
@@ -65,7 +65,7 @@ def ensure_image(rebuild):
     want = digest()
     if not rebuild and image.exists() and stamp.exists() and stamp.read_text() == want:
         return image
-    print("building test image (Debian trixie arm64 + real stage3/12-overlay)…", flush=True)
+    print("building test image (Debian trixie arm64 + real stage-aircast/12-overlay)…", flush=True)
     run("docker", "run", "--rm", "--privileged", "-e", f"BASE={base_key()}",
         "-v", f"{PIGEN}:/pi-gen:ro", "-v", f"{WORK}:/out", BUILDER, "bash", "/pi-gen/test/encryption/build-image.sh")
     stamp.write_text(want)
@@ -355,7 +355,7 @@ SCENARIOS = {"lifecycle": lifecycle, "plain": plain, "reset": reset, "wifi": wif
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Boot-test Aircast card encryption in a VM (QEMU/HVF, real stage3 overlay).")
+    parser = argparse.ArgumentParser(description="Boot-test Aircast card encryption in a VM (QEMU/HVF, real stage-aircast overlay).")
     parser.add_argument("scenarios", nargs="*", metavar="scenario", help=f"any of {', '.join(SCENARIOS)} (default: all)")
     parser.add_argument("--rebuild", action="store_true", help="rebuild the test image even if inputs are unchanged")
     args = parser.parse_args()

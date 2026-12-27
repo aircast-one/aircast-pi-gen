@@ -160,11 +160,11 @@ jobs:
           FIRST_USER_NAME=pi
           FIRST_USER_PASS=raspberry
           DISABLE_FIRST_BOOT_USER_RENAME=1
-          STAGE_LIST="stage0 stage1 stage2 stage3"
+          STAGE_LIST="stage0 stage1 stage2 stage-aircast"
           RELEASE=trixie
           TARGET_HOSTNAME=aircast
           WPA_COUNTRY=GE
-          PIGEN_DOCKER_OPTS="--dns 8.8.8.8 --dns 8.8.4.4"
+          PIGEN_DOCKER_OPTS="--volume $PWD/work:/pi-gen/work --dns 8.8.8.8 --dns 8.8.4.4"
           DEPLOY_COMPRESSION=xz
           APT_PROXY='${{ steps.apt-proxy.outputs.url }}'
           export AIRCAST_DISTRIBUTION='${{ needs.prepare.outputs.distribution }}'
@@ -231,7 +231,7 @@ jobs:
           for stage in stage0 stage1 stage2; do
             if [ ! -d "$WORK_DIR/$stage/rootfs" ]; then
               echo "ERROR: $WORK_DIR/$stage/rootfs missing - build did not persist work/ to the host."
-              echo "Check that build-docker.sh bind-mounts work/. Skipping cache upload."
+              echo "Check that PIGEN_DOCKER_OPTS bind-mounts work/. Skipping cache upload."
               exit 0
             fi
           done
@@ -274,7 +274,7 @@ jobs:
           WORK_DIR="work/${{ env.IMG_NAME }}"
           echo ""
           echo "Stage sizes:"
-          for stage in stage0 stage1 stage2 stage3; do
+          for stage in stage0 stage1 stage2 stage-aircast; do
             if [ -d "$WORK_DIR/$stage" ]; then
               SIZE=$(sudo du -sh "$WORK_DIR/$stage" 2>/dev/null | cut -f1 || echo "N/A")
               SKIP=""
