@@ -6,7 +6,7 @@ if [ ! -e /.dockerenv ]; then
 	exec docker run --rm -v "$pigen:/pi-gen:ro" debian:trixie bash /pi-gen/test/update/run.sh
 fi
 
-UPDATE=/pi-gen/stage3/12-overlay/files/aircast-firstboot-update.sh
+UPDATE=/pi-gen/stage-aircast/12-overlay/files/aircast-firstboot-update.sh
 BOOT=/tmp/boot
 
 apt-get update -qq >/dev/null

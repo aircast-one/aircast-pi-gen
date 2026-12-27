@@ -2,7 +2,7 @@
 
 This is Aircast's fork of [pi-gen](https://github.com/RPI-Distro/pi-gen), customized to build
 the Raspberry Pi OS image that ships on Aircast drones. Upstream's stage-based build pipeline
-(see README.md) is unchanged; the Aircast-specific pieces are `stage3`'s overlay (encryption
+(see README.md) is unchanged; the Aircast-specific pieces are `stage-aircast`'s overlay (encryption
 unlock, Wi-Fi, boot reporting over JetKVM), `justfile`, `build-local.sh`, and the release
 pipeline under `.github/workflows/` and `scripts/`.
 
@@ -30,15 +30,19 @@ just build v1.2.3 v0.3.4  # build against a specific aircastd version, ready to 
 
 On Apple Silicon this builds natively (arm64 host + arm64 Docker, no QEMU). The first build of
 the day rebuilds every stage; later ones reuse the cached `pigen_work` base and only redo
-stage3. `just reset` forces a full rebuild if a stage change isn't picking up.
+stage-aircast. `just reset` forces a full rebuild if a stage change isn't picking up.
 
 `just cache` starts the apt-cacher-ng container that caches `.deb` downloads across builds —
 worth running once up front.
 
 ## Making a change
 
-Most Aircast-specific logic lives in `stage3/`'s numbered sub-stage scripts
-(`NN-run.sh` / `NN-run-chroot.sh`). pi-gen silently skips any script that doesn't match that
+Everything Aircast puts in the image lives in `stage-aircast/`'s numbered sub-stage scripts
+(`NN-run.sh` / `NN-run-chroot.sh`). Leave upstream's files as they are: to change something an
+upstream stage installs, edit the result in the rootfs, as `00-pi-base` does for the boot files.
+The one exception is `export-image/02-set-sources`, which skips upstream's upgrade because that
+moves aircastd past its pinned version. `stage2/SKIP_IMAGES` stops upstream's Lite image from being
+exported next to ours. pi-gen silently skips any script that doesn't match that
 naming exactly — `just lint-stage-scripts` catches this and runs in CI, run it locally before
 pushing if you add or rename a stage script.
 
@@ -47,7 +51,7 @@ is only needed to produce something publishable.
 
 ## First boot
 
-Two oneshot units from `stage3/12-overlay` run before `basic.target`, in this order:
+Two oneshot units from `stage-aircast/12-overlay` run before `basic.target`, in this order:
 
 1. `aircast-firstboot-update` installs a newer aircastd the Flasher left on the boot partition, so
    a card gets the current aircastd without a new image. The Flasher writes

@@ -4,7 +4,7 @@
 # does the real work; see that script and README.md for the build pipeline.
 #
 # On Apple Silicon the image builds NATIVELY (arm64 host + arm64 Docker), so
-# there is no QEMU emulation penalty. Speedups baked in: stage3-only rebuilds
+# there is no QEMU emulation penalty. Speedups baked in: stage-aircast-only rebuilds
 # reuse the cached stage0-2 base (pigen_work), apt-cacher-ng caches .deb
 # downloads, and a locally-built aircastd is baked in instead of pulled from R2.
 #
@@ -13,7 +13,7 @@
 # Re-releasing:      just build v1.2.3 v0.3.4  &&  just publish v1.2.3 --yes --force
 #
 # The first build of the day rebuilds every stage on its own; later ones reuse
-# the cached base and redo stage3 only. `just reset` forces the long way round.
+# the cached base and redo stage-aircast only. `just reset` forces the long way round.
 # build-local.sh exposes the rest of the matrix if you need it.
 
 # Line recipes run under bash with fail-fast flags.

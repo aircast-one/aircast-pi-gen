@@ -9,7 +9,7 @@ fi
 apt-get update -qq >/dev/null
 apt-get install -y -qq busybox >/dev/null 2>&1
 
-OVERLAY=/pi-gen/stage3/12-overlay/files/initramfs-scripts/aircast-overlay
+OVERLAY=/pi-gen/stage-aircast/12-overlay/files/initramfs-scripts/aircast-overlay
 BOOT=/run/aircast-boot
 DATA=/run/aircast-data
 SEED=$DATA/keep/flash-settings

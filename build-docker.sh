@@ -91,12 +91,7 @@ if [ "${CONTAINER_EXISTS}" != "" ]; then
 else
   DOCKER_CMDLINE_NAME="${CONTAINER_NAME}"
   DOCKER_CMDLINE_PRE=""
-  if [ "$(uname)" = Darwin ]; then
-    DOCKER_CMDLINE_POST="--volume ${CONTAINER_NAME}_work:/pi-gen/work"
-  else
-    mkdir -p "${DIR}/work"
-    DOCKER_CMDLINE_POST="--volume ${DIR}/work:/pi-gen/work"
-  fi
+  DOCKER_CMDLINE_POST=""
 fi
 
 trap 'echo "got CTRL+C... please wait 5s" && ${DOCKER} stop -t 5 ${DOCKER_CMDLINE_NAME}' SIGINT SIGTERM
