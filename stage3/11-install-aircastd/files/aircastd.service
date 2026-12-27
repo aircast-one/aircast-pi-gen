@@ -1,6 +1,6 @@
 [Unit]
 Description=aircastd device control plane (HTTP :80, in-process video and MAVLink)
-After=network-online.target tailscaled.service cloud-final.service
+After=network-online.target cloud-final.service
 Wants=network-online.target
 StartLimitIntervalSec=300
 StartLimitBurst=20
