@@ -1,8 +1,12 @@
 #!/bin/bash -e
 
 MEDIAMTX_VERSION="v1.21.4"
-MEDIAMTX_URL="https://github.com/bluenviron/mediamtx/releases/download/${MEDIAMTX_VERSION}/mediamtx_${MEDIAMTX_VERSION}_linux_arm64.tar.gz"
-MEDIAMTX_SHA256="47784081da54c0608ea4dc359f5cfb19880209434769c532b3ed3a67ea99c29d"
+case "$(on_chroot <<< "dpkg --print-architecture")" in
+	arm64) MEDIAMTX_ARCH="arm64" MEDIAMTX_SHA256="47784081da54c0608ea4dc359f5cfb19880209434769c532b3ed3a67ea99c29d" ;;
+	armhf) MEDIAMTX_ARCH="armv7" MEDIAMTX_SHA256="48a067993e28e409478463dc71d2ee8a82511acebc4956f685ecfeda2b0bd9ae" ;;
+	*) echo "mediamtx: unsupported architecture" >&2; exit 1 ;;
+esac
+MEDIAMTX_URL="https://github.com/bluenviron/mediamtx/releases/download/${MEDIAMTX_VERSION}/mediamtx_${MEDIAMTX_VERSION}_linux_${MEDIAMTX_ARCH}.tar.gz"
 
 on_chroot << EOF
 curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors --connect-timeout 30 -o /tmp/mediamtx.tar.gz "${MEDIAMTX_URL}"
