@@ -3,7 +3,7 @@ Description=aircast first-boot: create the data partition for the overlay
 DefaultDependencies=no
 After=systemd-remount-fs.service systemd-udevd.service
 Wants=systemd-udevd.service
-Before=basic.target
+Before=basic.target cloud-init-main.service cloud-init-local.service
 ConditionPathExists=!/dev/disk/by-label/data
 
 [Service]
