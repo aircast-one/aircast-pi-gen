@@ -75,6 +75,8 @@ Two oneshot units from `stage-aircast/12-overlay` run before `basic.target`, in 
 
 `just test-reset` checks the reset with the real boot script in a trixie container, and
 `test/encryption/run.py reset` does one on a booted card.
+`just test-reboot` checks that the first boot reboots at once, with systemd as PID 1 in a trixie
+container.
 `just test-update` checks the update decisions against real apt and dpkg in a trixie container;
 `test/encryption/run.py update` boots an encrypted card with an update end to end.
 
@@ -84,6 +86,7 @@ Two oneshot units from `stage-aircast/12-overlay` run before `basic.target`, in 
 - `just lint-stage-scripts` — stage script naming
 - `just test-release` — release.sh picks the correct next version
 - `just test-update` — the first-boot aircastd update installs, skips and fails as it should
+- `just test-reboot` — the first boot reboots without waiting for D-Bus
 
 Run them locally before opening a PR.
 

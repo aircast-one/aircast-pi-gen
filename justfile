@@ -87,6 +87,11 @@ test-update:
 test-reset:
     ./test/reset/run.sh
 
+# Check that the first boot reboots at once instead of waiting for D-Bus, under systemd in a trixie container (CI gate)
+[group('test')]
+test-reboot:
+    ./test/reboot/run.sh
+
 # Receive a file a Pi sends with kvm-send, through the JetKVM at $JETKVM_URL (--qr reads HDMI instead of USB serial)
 [group('kvm')]
 kvm-recv *ARGS:
