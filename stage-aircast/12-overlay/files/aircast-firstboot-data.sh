@@ -115,4 +115,4 @@ umount "$mnt"
 rmdir "$mnt"
 
 log "data partition ready; rebooting to engage overlay"
-systemctl --no-block reboot
+systemctl --no-block --job-mode=replace-irreversibly start reboot.target

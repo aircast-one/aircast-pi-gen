@@ -6,6 +6,7 @@ on:
       - 'stage**'
       - 'scripts/**'
       - 'justfile'
+      - 'test/reboot/**'
       - 'test/reset/**'
       - 'test/update/**'
       - '.github/workflows/validate.yml'
@@ -15,6 +16,7 @@ on:
       - 'stage**'
       - 'scripts/**'
       - 'justfile'
+      - 'test/reboot/**'
       - 'test/reset/**'
       - 'test/update/**'
       - '.github/workflows/validate.yml'
@@ -33,3 +35,5 @@ jobs:
         run: just test-update
       - name: Test the factory reset
         run: just test-reset
+      - name: Test the first-boot reboot
+        run: just test-reboot
