@@ -63,7 +63,8 @@ Two oneshot units from `stage-aircast/12-overlay` run before `basic.target`, in 
    file on the next boot). It runs before the reboot below, on the plain root, so the update lands
    in the image layer under the overlay and survives a factory reset.
 2. `aircast-firstboot-data` creates the data partition, LUKS-enrolled when `aircast-encrypt` is on
-   the boot partition, and reboots into the overlay.
+   the boot partition, and reboots into the overlay. cloud-init waits for it: started before that
+   reboot, it could be killed halfway and then skip the Wi-Fi settings for good.
 
 3. The first boot into the overlay copies the flasher's `user-data` and `network-config` to
    `/data/keep/flash-settings`, readable by root only and without the tailnet key, before cloud-init
