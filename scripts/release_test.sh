@@ -6,6 +6,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 failures=0
+clock=1700000000
 
 setup() {
     rm -rf "$WORK/repo" "$WORK/origin.git"
@@ -25,7 +26,8 @@ setup() {
 }
 
 tag_here() {
-    git tag -a "$1" -m "$1"
+    clock=$((clock + 60))
+    GIT_COMMITTER_DATE="@$clock +0000" git tag -a "$1" -m "$1"
     git push -q origin "$1"
 }
 
@@ -61,6 +63,16 @@ commit "fork to aircast-lite"
 tag_here v0.3.2
 expect dev v0.3.3-dev.1
 
+echo "the latest release counts even when it was tagged on another branch"
+setup
+git switch -qc retired
+commit "release from the retired branch"
+tag_here v1.0.0
+git switch -q -
+commit "work on the current branch"
+expect dev v1.0.1-dev.1
+expect patch v1.0.1
+
 echo "suffixed releases count from the highest existing suffix, not from one"
 setup
 tag_here v0.3.2
@@ -86,8 +98,8 @@ expect patch v0.3.3
 
 echo "an existing tag is refused, never silently reused"
 setup
-tag_here v0.3.2
 tag_here v0.3.3
+tag_here v0.3.2
 if ./release.sh patch >/dev/null 2>&1; then
     echo "  FAIL release.sh patch overwrote the existing v0.3.3"
     failures=$((failures + 1))

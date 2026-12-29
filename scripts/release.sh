@@ -5,13 +5,8 @@ TYPE="${1:?Usage: $0 <patch|minor|major|dev|stage|rc|beta>}"
 
 git fetch --tags --quiet origin
 
-latest=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude '*-*' 2>/dev/null \
-    || echo "v0.0.0")
-
-if [[ ! "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "Unexpected base version: $latest" >&2
-    exit 1
-fi
+latest=$(git tag -l 'v*' --sort=-creatordate | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found++')
+latest="${latest:-v0.0.0}"
 
 IFS=. read -r major minor patch <<< "${latest#v}"
 
