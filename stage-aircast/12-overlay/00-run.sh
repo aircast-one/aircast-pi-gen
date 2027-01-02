@@ -28,5 +28,11 @@ systemctl enable aircast-firstboot-data.service
 systemctl enable aircast-firstboot-update.service
 systemctl enable var-lib-tailscale.mount
 
+install -D -m 644 /dev/stdin /etc/apt/preferences.d/aircast-kernel <<PIN
+Package: linux-image-* linux-headers-* linux-base-* linux-kbuild-* linux-libc-dev
+Pin: version $(dpkg-query -W -f='${Version}' linux-image-rpi-v8)
+Pin-Priority: 1001
+PIN
+
 update-initramfs -c -k all
 EOF
